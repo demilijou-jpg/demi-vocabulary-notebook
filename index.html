@@ -125,7 +125,7 @@ function openGrammarNoteForm(index,sourceId,text,note){pendingGrammarIndex=index
 function sourceTranscriptMarkup(source){if(source.type!=='article')return '';const raw=String(source.transcript||''),safe=esc(raw),highlighted=renderHighlightedTranscript(source),link=source.url?'<p><a href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">Open original ↗</a></p>':'';if(editingSourceId===source.id)return '<div class="article-compare"><section class="panel compare-panel"><div class="eyebrow">CURRENT VERSION</div><h2>'+esc(source.title||'Untitled article')+'</h2><small class="source-added-date">'+(source.addedAt?'Added '+esc(formatAddedDate(source.addedAt)):'Date not recorded')+'</small>'+link+(raw?'<div class="compare-transcript">'+highlighted+'</div>':'<p class="empty">No transcript added yet.</p>')+'</section><section class="panel compare-panel"><div class="eyebrow">EDITING</div><form class="form compare-editor-form" data-article-form="'+esc(source.id)+'"><input name="title" value="'+esc(source.title||'')+'" placeholder="Article title" required><input name="url" type="url" value="'+esc(source.url||'')+'" placeholder="Article URL (optional if transcript is added)"><label class="date-field">Added date<input name="addedAt" type="date" value="'+esc(source.addedAt||'')+'"></label><textarea name="transcript" rows="16" placeholder="Article transcript">'+safe+'</textarea><div class="actions"><button class="primary" type="submit">Save article</button><button class="secondary" type="button" data-cancel-source-edit>Cancel</button></div></form></section></div>';return '<section class="panel transcript-panel">'+(raw?'<div class="article-transcript">'+highlighted+'</div>':'<p class="empty">No transcript added yet.</p>')+'<div class="highlight-toolbar hidden" id="highlightToolbar"><button type="button" class="secondary" id="highlightSelectionAction">＋ Add to vocabulary</button><button type="button" class="secondary" id="addPhraseSelectionAction">＋ Add as phrase</button><button type="button" class="secondary" id="grammarSelectionAction">＋ Add grammar note</button></div></section>'}
 function renderSourceDetailMarkup(source){const title=esc(source.title||source.url||'Untitled source'),count=words.filter(w=>w.articleId===source.id).length,date=source.addedAt?'Added '+esc(formatAddedDate(source.addedAt)):'Date not recorded',open=source.url?'<p><a href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">Open original ↗</a></p>':'';return '<div class="page-heading"><div class="eyebrow">'+(source.type==='book'?'BOOK':'ARTICLE')+'</div><div class="source-detail-title"><div>'+(source.type==='book'&&editingSourceId===source.id?'<form class="book-title-form" data-book-form="'+esc(source.id)+'"><input name="title" aria-label="Book title" value="'+title+'" required><div class="actions"><button class="primary" type="submit">Save title</button><button class="secondary" type="button" data-cancel-source-edit>Cancel</button></div></form>':'<h1>'+title+'</h1>')+'<p>'+(source.type==='book'?'Book':'Article')+' · '+count+' entries</p><small class="source-added-date">'+date+'</small></div><div class="source-actions"><button class="source-icon-action" type="button" data-edit-article="'+esc(source.id)+'" aria-label="'+(source.type==='book'?'Edit book title':'Edit article')+'" title="'+(source.type==='book'?'Edit book title':'Edit article')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg></button><button class="source-icon-action danger" type="button" data-remove-source="'+esc(source.id)+'" aria-label="Remove source" title="Remove source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="m19 6-1 14H6L5 6"></path><path d="M10 11v5M14 11v5"></path></svg></button></div></div>'+open+'</div>'+sourceTranscriptMarkup(source)+((source.type==='book'||words.some(w=>w.articleId===source.id&&(w.chapter||w.chapterTitle||w.chapterName||w.chapterId)))?bookChapterGroups(source,words.filter(w=>w.articleId===source.id)):'<section class="panel">'+(count?groupedWords(words.filter(w=>w.articleId===source.id)):'<div class="empty">No words or phrases saved yet.</div>')+'</section>')}
 function bindBookChapterField(form){const select=form&&form.elements.articleId,field=form&&form.querySelector('[data-book-chapter]'),input=field&&field.querySelector('[name="chapter"]');if(!select||!field)return;let list=field.querySelector('datalist');if(!list){list=document.createElement('datalist');list.id='chapter-options-'+Math.random().toString(36).slice(2,9);field.append(list);if(input)input.setAttribute('list',list.id)}const update=()=>{const source=articles.find(a=>a.id===select.value);field.hidden=!source;list.innerHTML=(source&&source.chapters||[]).map(ch=>'<option value="'+esc(ch.title)+'"></option>').join('')};select.addEventListener('change',update);form.addEventListener('reset',()=>setTimeout(update,0));update()}function bindConditionalEntryFields(form){const pos=form&&form.elements.pos;if(!pos)return;const picker=form.querySelector('[data-pos-picker]'),button=picker&&picker.querySelector('.pos-trigger'),menu=picker&&picker.querySelector('.pos-menu'),boxes=picker&&picker.querySelectorAll('[data-pos-option]');const sync=()=>{const selected=boxes?[...boxes].filter(box=>box.checked).map(box=>box.value):parsePosValues(pos.value);if(boxes)pos.value=JSON.stringify(selected);if(picker&&picker.querySelector('[data-pos-label]'))picker.querySelector('[data-pos-label]').textContent=selected.length?selected.map(v=>({noun:'Noun',verb:'Verb',adjective:'Adjective',adverb:'Adverb',pronoun:'Pronoun',preposition:'Preposition',conjunction:'Conjunction',interjection:'Interjection',phrase:'Phrase',other:'Other'})[v]||v).join(', '):'Part of speech (optional)';const verb=form.querySelector('[data-verb-fields]'),noun=form.querySelector('[data-noun-fields]');if(verb)verb.hidden=!selected.includes('verb');if(noun)noun.hidden=!selected.includes('noun');const countability=form.elements.nounCountability?.value||'',plural=form.querySelector('[data-noun-plural-fields]'),phrase=form.elements.kind?.value==='phrase'||form.dataset.entryForm==='phrase';if(plural)plural.hidden=phrase||!selected.includes('noun')||!['countable','both'].includes(countability)};if(button)button.onclick=()=>{const open=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!open));picker.classList.toggle('open',!open);menu.hidden=open};if(boxes)boxes.forEach(box=>box.onchange=sync);if(form.elements.nounCountability)form.elements.nounCountability.onchange=sync;sync()}
-function bindVocabularyForm(form){form.onsubmit=e=>{e.preventDefault();const fields=form.elements,dictionaryUrl=(fields.dictionaryUrl?.value||'').trim();if(dictionaryUrl){try{const parsed=new URL(dictionaryUrl);if(!['http:','https:'].includes(parsed.protocol))throw Error()}catch{toast('Enter a valid Cambridge Dictionary URL.');return}}const entry={term:fields.term.value.trim(),meaning:fields.meaning.value.trim(),kind:form.dataset.entryForm,phonetic:fields.phonetic?.value.trim()||'',pos:parsePosValues(fields.pos?.value||''),verbBase:fields.verbBase?.value.trim()||'',verbPast:fields.verbPast?.value.trim()||'',verbParticiple:fields.verbParticiple?.value.trim()||'',nounCountability:fields.nounCountability?.value||'',nounPluralForm:fields.nounPluralForm?.value.trim()||'',example:fields.example?.value.trim()||'',dictionaryUrl,articleId:fields.articleId?.value||'',chapter:(fields.chapter?.value||'').trim(),level:fields.level?.value||''};words.unshift(entry);if(form.dataset.highlightSource){const source=articles.find(a=>a.id===form.dataset.highlightSource),chapter=source&&form.dataset.highlightChapter&&(source.chapters||[]).find(c=>c.id===form.dataset.highlightChapter),target=chapter||source;if(target){target.highlights=Array.isArray(target.highlights)?target.highlights:[];const selected=pendingHighlightTerm||entry.term;if(!target.highlights.some(x=>String(typeof x==='string'?x:x.text||x.term||'').toLocaleLowerCase()===selected.toLocaleLowerCase()))target.highlights.push({text:selected,term:entry.term});localStorage.setItem('zijù-articles',JSON.stringify(articles))}$('#highlightEntryBackdrop').classList.add('hidden');$('#highlightToolbar').classList.add('hidden');window.getSelection()?.removeAllRanges()}save();form.reset();toast(form.dataset.entryForm==='single'?'Word added':'Phrase added')}}
+function bindVocabularyForm(form){form.onsubmit=e=>{e.preventDefault();const fields=form.elements,dictionaryUrl=(fields.dictionaryUrl?.value||'').trim();if(dictionaryUrl){try{const parsed=new URL(dictionaryUrl);if(!['http:','https:'].includes(parsed.protocol))throw Error()}catch{toast('Enter a valid Cambridge Dictionary URL.');return}}const entry={term:fields.term.value.trim(),meaning:fields.meaning.value.trim(),kind:form.dataset.entryForm,phonetic:fields.phonetic?.value.trim()||'',pos:parsePosValues(fields.pos?.value||''),verbBase:fields.verbBase?.value.trim()||'',verbPast:fields.verbPast?.value.trim()||'',verbParticiple:fields.verbParticiple?.value.trim()||'',nounCountability:fields.nounCountability?.value||'',nounPluralForm:fields.nounPluralForm?.value.trim()||'',example:fields.example?.value.trim()||'',dictionaryUrl,articleId:fields.articleId?.value||'',chapter:(fields.chapter?.value||'').trim(),level:fields.level?.value||''};words.unshift(entry);if(form.dataset.highlightSource){const source=articles.find(a=>a.id===form.dataset.highlightSource),chapter=source&&form.dataset.highlightChapter&&(source.chapters||[]).find(c=>c.id===form.dataset.highlightChapter),target=chapter||source;if(target){target.highlights=Array.isArray(target.highlights)?target.highlights:[];const selected=pendingHighlightTerm||entry.term;if(!target.highlights.some(x=>String(typeof x==='string'?x:x.text||x.term||'').toLocaleLowerCase()===selected.toLocaleLowerCase()))target.highlights.push({text:selected,term:entry.term});localStorage.setItem('zijù-articles',JSON.stringify(articles))}$('#highlightEntryBackdrop').classList.add('hidden');$('#highlightToolbar').classList.add('hidden');window.getSelection()?.removeAllRanges()}save();window.finishInboxEntry?.(form);form.reset();toast(form.dataset.entryForm==='single'?'Word added':'Phrase added')}}
 
 function localDateStamp(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}function formatAddedDate(value){const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||''));if(!match)return '';return new Intl.DateTimeFormat('en',{year:'numeric',month:'short',day:'numeric'}).format(new Date(+match[1],+match[2]-1,+match[3]))}
 function render(){const levelOrder=['A1','A2','B1','B2','C1','C2','Unassigned'];const countFor=kind=>articles.filter(a=>(a.type==='book'?'book':'article')===kind).length;$('#sourceCount').textContent=`${articles.length} sources`;$('#vocabCount').textContent=`${words.length} entries`;$('#phraseCount').textContent=`${words.filter(w=>w.kind==='phrase').length} phrases →`;$('#articleCount').textContent=`${countFor('article')} articles →`;$('#bookCount').textContent=`${countFor('book')} books →`;$('#readingListTitle').textContent=selectedReadingKind==='book'?'Books':'Articles';const sourceButton=a=>`<button class="source-nav" data-open-source="${esc(a.id)}"><strong>${esc(a.title||a.url)}${`<small class="source-date">${a.addedAt?'Added '+esc(formatAddedDate(a.addedAt)):'Date not recorded'}</small>`}</strong><span>${words.filter(w=>w.articleId===a.id).length} words →</span></button>`;const readingItems=articles.filter(a=>(a.type==='book'?'book':'article')===selectedReadingKind);$('#sourceList').innerHTML=readingItems.map(sourceButton).join('')||`<div class="empty">No ${selectedReadingKind==='book'?'books':'articles'} added yet.</div>`;$('#phraseList').innerHTML=groupedWords(words.filter(w=>w.kind==='phrase'))||'<div class="empty">No phrases saved yet.</div>';$('#levelList').innerHTML=levelOrder.map(level=>{const items=words.filter(w=>(w.level||'Unassigned')===level);return `<button class="level-card" data-open-level="${level==='Unassigned'?'none':level}"><strong>${level}</strong><span>${items.length} entries →</span></button>`}).join('');const source=articles.find(a=>a.id===currentSourceId);$('#sourceDetail').innerHTML=source?renderSourceDetailMarkup(source):'<div class="empty">Source not found.</div>';const activeLevel=currentLevel==='none'?'Unassigned':currentLevel;const levelItems=words.filter(w=>(w.level||'Unassigned')===activeLevel);$('#levelDetail').innerHTML=`<div class="page-heading"><div class="eyebrow">CEFR VOCABULARY</div><h1>${activeLevel}</h1><p>${levelItems.length} entries, grouped by words and phrases.</p></div><section class="panel">${groupedWords(levelItems)||'<div class="empty">No entries for this level yet.</div>'}</section>`;document.querySelectorAll('[data-open-source]').forEach(b=>b.onclick=()=>{currentSourceId=b.dataset.openSource;render();showView('sourceView')});document.querySelectorAll('[data-edit-article]').forEach(b=>b.onclick=()=>{editingSourceId=b.dataset.editArticle;render()});document.querySelectorAll('[data-cancel-source-edit]').forEach(b=>b.onclick=()=>{editingSourceId='';render()});document.querySelectorAll('[data-open-level]').forEach(b=>b.onclick=()=>{currentLevel=b.dataset.openLevel;render();showView('levelView')});document.querySelectorAll('[data-edit-form]').forEach(form=>form.onsubmit=e=>{e.preventDefault();const w=words[+form.dataset.editForm];if(!w)return;w.term=form.elements.term.value.trim();w.meaning=form.elements.meaning.value.trim();w.phonetic=form.elements.phonetic.value.trim();w.pos=parsePosValues(form.elements.pos.value);w.verbBase=form.elements.verbBase.value.trim();w.verbPast=form.elements.verbPast.value.trim();w.verbParticiple=form.elements.verbParticiple.value.trim();w.nounCountability=form.elements.nounCountability.value;w.nounPluralForm=form.elements.nounPluralForm.value.trim();w.example=form.elements.example.value.trim();w.articleId=form.elements.articleId.value||'';w.chapter=(form.elements.chapter?.value||'').trim();w.dictionaryUrl=form.elements.dictionaryUrl.value.trim();w.kind=form.elements.kind.value;w.level=form.elements.level.value;save();if(form.closest('#wordDetailContent'))showWordDetails(+form.dataset.editForm)});document.querySelectorAll('form [name="pos"]').forEach(select=>bindConditionalEntryFields(select.form));document.querySelectorAll('[data-word-remove]').forEach(b=>b.onclick=()=>{words.splice(+b.dataset.wordRemove,1);save()});document.querySelectorAll('[data-remove-source]').forEach(b=>b.onclick=()=>{const i=articles.findIndex(a=>a.id===b.dataset.removeSource);if(i<0)return;words.forEach(w=>{if(w.articleId===b.dataset.removeSource)w.articleId=''});articles.splice(i,1);localStorage.setItem('zijù-articles',JSON.stringify(articles));localStorage.setItem('zijù-words',JSON.stringify(words));currentSourceId='';render();showView('readingView')});document.querySelectorAll('[data-entry-source]').forEach(select=>{select.innerHTML='<option value="">No source selected</option>'+articles.map(a=>`<option value="${esc(a.id)}">${esc(a.title||a.url)}</option>`).join('')});document.querySelectorAll('[data-entry-source]').forEach(select=>bindBookChapterField(select.form));document.querySelectorAll('.editform').forEach(bindBookChapterField);renderPracticeLevels();updateStorageMeter()}
@@ -150,7 +150,7 @@ render();
   const panel = document.createElement('section');
   panel.id = 'cloudPanel';
   panel.className = 'panel cloud-panel';
-  panel.innerHTML = '<details id="cloudDetails"><summary>Account, sync &amp; backup</summary><div class="cloud-inner">' +
+  panel.innerHTML = '<details id="cloudDetails"><summary>Account &amp; sync</summary><div class="cloud-inner">' +
     '<p id="cloudStatus" role="status" aria-live="polite"></p>' +
     '<form id="cloudLogin" class="form"><label>Email <input name="email" type="email" autocomplete="username" required></label>' +
     '<label>Password <input name="password" type="password" autocomplete="current-password" required></label>' +
@@ -163,7 +163,7 @@ render();
     '<div class="cloud-actions"><button type="button" class="secondary" id="cloudExport">Export backup</button>' +
     '<button type="button" class="secondary" id="cloudImport">Import backup</button>' +
     '<input type="file" id="cloudFile" accept=".json,application/json" hidden></div></div></details>';
-  document.querySelector('#homeView').append(panel);
+  document.querySelector('main').append(panel);
   const syncNotice = document.createElement('button');
   syncNotice.type = 'button';
   syncNotice.className = 'sync-notice secondary';
@@ -178,13 +178,27 @@ render();
   const style = document.createElement('style');
   style.textContent = '.cloud-panel{max-width:1200px;margin:14px auto;padding:14px 20px}.cloud-panel summary{cursor:pointer;color:var(--green);font-size:16px}.cloud-inner{display:grid;gap:12px;margin-top:12px}.cloud-inner p{margin:0;line-height:1.5}.cloud-inner label{display:grid;gap:6px}.cloud-inner [hidden]{display:none!important}.cloud-actions{display:flex;flex-wrap:wrap;gap:8px}.cloud-panel.locked{position:fixed;z-index:10000;top:50%;left:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));margin:0;box-shadow:0 10px 40px #0002}.cloud-panel.locked summary{list-style:none;cursor:default}.cloud-panel.locked summary::-webkit-details-marker{display:none}body.cloud-locked{overflow:hidden}body.cloud-locked main{visibility:hidden}body.cloud-locked:after{content:"";position:fixed;inset:0;background:var(--paper,#f4f2ed);z-index:9999}';
   style.textContent += '.sync-notice{margin:0 0 16px;padding:10px 14px}.sync-notice[hidden]{display:none!important}';
+  style.textContent += `
+    .cloud-panel:not(.locked){box-shadow:none;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 0;margin:24px 0 0;max-width:none}
+    .cloud-panel:not(.locked) summary{display:list-item;width:fit-content;color:var(--muted);font-size:13px;line-height:1.5;min-height:36px;padding:8px 2px;cursor:pointer}
+    .cloud-panel:not(.locked) .cloud-inner{padding:12px 0 4px}
+  `;
   document.head.append(style);
   const el = id => document.getElementById(id);
   const status = message => { el('cloudStatus').textContent = message; };
   const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
   const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
   let session = read(SESSION_KEY), meta = read(META_KEY), ready = false, busy = false, pending = null, conflict = false, verified = false;
-  const snapshot = () => ({format: 1, words: JSON.parse(JSON.stringify(words)), articles: JSON.parse(JSON.stringify(articles))});
+  const snapshot = () => {
+    const data = {format: 1, words: JSON.parse(JSON.stringify(words)), articles: JSON.parse(JSON.stringify(articles))};
+    const inbox = readInbox();
+    if (inbox.length) data.inbox = inbox;
+    return data;
+  };
+  function readInbox() {
+    try { const data = JSON.parse(localStorage.getItem('zijù-inbox') || '[]'); return Array.isArray(data) ? data : []; }
+    catch { return []; }
+  }
   function canonical(value) {
     if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
     if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
@@ -202,27 +216,31 @@ render();
   function validPayload(p) {
     return p && p.format === 1 && Array.isArray(p.words) && Array.isArray(p.articles) &&
       p.words.every(w => w && typeof w === 'object' && typeof w.term === 'string') &&
-      p.articles.every(a => a && typeof a === 'object' && typeof a.id === 'string');
+      p.articles.every(a => a && typeof a === 'object' && typeof a.id === 'string') &&
+      (p.inbox === undefined || (Array.isArray(p.inbox) && p.inbox.every(n => n && typeof n.id === 'string' && typeof n.term === 'string')));
   }
   function applyPayload(p) {
     if (!validPayload(p)) throw Error('Invalid notebook backup.');
-    const oldWords = localStorage.getItem('zijù-words'), oldArticles = localStorage.getItem('zijù-articles');
+    const oldWords = localStorage.getItem('zijù-words'), oldArticles = localStorage.getItem('zijù-articles'), oldInbox = localStorage.getItem('zijù-inbox');
     try {
       write('zijù-words', p.words);
       write('zijù-articles', p.articles);
+      write('zijù-inbox', p.inbox || []);
       localStorage.setItem('zijù-vocab-migrated-v1', '1');
     } catch (e) {
       if (oldWords === null) localStorage.removeItem('zijù-words'); else localStorage.setItem('zijù-words', oldWords);
       if (oldArticles === null) localStorage.removeItem('zijù-articles'); else localStorage.setItem('zijù-articles', oldArticles);
+      if (oldInbox === null) localStorage.removeItem('zijù-inbox'); else localStorage.setItem('zijù-inbox', oldInbox);
       throw e;
     }
     words = p.words;
     articles = p.articles;
+    window.renderInbox?.();
     render();
     renderVocabularySearch();
   }
   function setGate(locked) {
-    const parent = locked ? document.body : document.querySelector('#homeView');
+    const parent = locked ? document.body : document.querySelector('main');
     if (panel.parentNode !== parent) {
       if (locked) parent.insertBefore(panel, document.querySelector('main'));
       else parent.append(panel);
@@ -429,4 +447,79 @@ render();
 })();
 
 </script>
+<style>
+.inbox-panel{margin:20px 0;padding:18px 20px}
+.inbox-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
+.inbox-heading h2{font-size:22px;margin:0}.inbox-heading small,.inbox-help{color:var(--muted)}
+.inbox-capture,.inbox-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.inbox-capture input{flex:1 1 180px;min-width:0}.inbox-capture details{flex:1 0 100%}.inbox-capture details summary{color:var(--muted);font-size:14px;cursor:pointer;padding:4px 0}.inbox-capture textarea{width:100%;min-height:70px}.inbox-capture button,.inbox-actions button{min-height:40px}
+.inbox-list{list-style:none;padding:0;margin:12px 0 0}.inbox-item{padding:12px 0;border-top:1px solid var(--line)}
+.inbox-item strong,.inbox-item p{overflow-wrap:anywhere}.inbox-item p{white-space:pre-wrap;margin:4px 0;color:var(--muted)}
+.inbox-actions{margin-top:8px}.inbox-actions button{font-size:13px;padding:6px 10px}
+.inbox-edit{display:grid;gap:8px}.inbox-transfer{color:var(--green);font-size:14px;padding:8px 0}
+@media(max-width:760px){.inbox-panel{padding:14px;margin:14px 0}.inbox-capture input{font-size:16px}.inbox-capture button{min-height:44px}.inbox-actions button{min-height:40px}}
+</style>
+<script>
+(() => {
+  const key = 'zijù-inbox';
+  const panel = document.createElement('section');
+  panel.className = 'panel inbox-panel';
+  panel.setAttribute('aria-label', 'Vocabulary inbox');
+  panel.innerHTML = '<div class="inbox-heading"><h2>Vocabulary inbox</h2><small id="inboxCount"></small></div>' +
+    '<p class="inbox-help">Save a word or phrase for later.</p>' +
+    '<form class="inbox-capture"><input name="term" placeholder="Word or phrase" aria-label="Word or phrase to save for later" required maxlength="500"><button class="primary" type="submit">Save note</button><details><summary>Add a note (optional)</summary><textarea name="note" aria-label="Optional note" placeholder="Meaning or context"></textarea></details></form>' +
+    '<ul class="inbox-list" id="inboxList"></ul>';
+  document.querySelector('#homeQuickAdd').before(panel);
+  function read(){try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a:[]}catch{return []}}
+  function write(a){localStorage.setItem(key,JSON.stringify(a));render()}
+  function button(label, action){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=action;return b}
+  function render(){
+    const items=read(),list=panel.querySelector('#inboxList');list.replaceChildren();
+    panel.querySelector('#inboxCount').textContent=items.length+' saved';
+    items.forEach(item=>{
+      const row=document.createElement('li');row.className='inbox-item';
+      const title=document.createElement('strong');title.textContent=item.term;row.append(title);
+      if(item.note){const note=document.createElement('p');note.textContent=item.note;row.append(note)}
+      const actions=document.createElement('div');actions.className='inbox-actions';
+      actions.append(button('Add to vocabulary',()=>transfer(item)),button('Edit',()=>edit(row,item)),button('Delete',()=>{
+        if(confirm('Delete this inbox note?'))write(read().filter(x=>x.id!==item.id));
+      }));row.append(actions);list.append(row);
+    });
+  }
+  function edit(row,item){
+    const f=document.createElement('form');f.className='inbox-edit';
+    const term=document.createElement('input');term.value=item.term;term.required=true;term.setAttribute('aria-label','Word or phrase');
+    const note=document.createElement('textarea');note.value=item.note||'';note.placeholder='Note (optional)';note.setAttribute('aria-label','Note');
+    const actions=document.createElement('div');actions.className='inbox-actions';
+    const save=document.createElement('button');save.type='submit';save.className='primary';save.textContent='Save changes';
+    actions.append(save,button('Cancel',render));f.append(term,note,actions);row.replaceChildren(f);term.focus();
+    f.onsubmit=e=>{e.preventDefault();if(!term.value.trim())return;write(read().map(x=>x.id===item.id?{...x,term:term.value.trim(),note:note.value.trim()}:x))};
+  }
+  function transfer(item){
+    showView('homeView',false);
+    const kind=/\s/.test(item.term.trim())?'phrase':'single';
+    const details=document.querySelector(kind==='phrase'?'#quickAddPhrase':'#quickAddSingle');
+    const form=details.querySelector('form');
+    document.querySelectorAll('form[data-inbox-id]').forEach(clearTransfer);
+    form.dataset.inboxId=item.id;form.elements.term.value=item.term;
+    form.elements.meaning.value=item.note||'';
+    const banner=document.createElement('div');banner.className='inbox-transfer';banner.textContent='From vocabulary inbox. The note stays there until you add the entry. ';
+    banner.append(button('Cancel transfer',()=>clearTransfer(form)));form.prepend(banner);
+    details.open=true;details.scrollIntoView({behavior:'smooth',block:'start'});form.elements.meaning.focus({preventScroll:true});
+  }
+  function clearTransfer(form){delete form.dataset.inboxId;form.querySelector('.inbox-transfer')?.remove()}
+  window.finishInboxEntry=form=>{
+    const id=form.dataset.inboxId;if(!id)return;
+    write(read().filter(x=>x.id!==id));clearTransfer(form);
+  };
+  window.renderInbox=render;
+  panel.querySelector('form').onsubmit=e=>{
+    e.preventDefault();const input=e.currentTarget.elements.term,term=input.value.trim();if(!term)return;
+    const id=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
+    write([{id,term,note:e.currentTarget.elements.note.value.trim(),createdAt:new Date().toISOString()},...read()]);e.currentTarget.reset();panel.querySelector('form details').open=false;input.focus();
+  };
+  render();
+})();
+</script>
+
 </body></html>
