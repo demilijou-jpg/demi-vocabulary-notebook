@@ -469,6 +469,7 @@ render();
 .inbox-heading h2{font-size:22px;margin:0}.inbox-heading small,.inbox-help{color:var(--muted)}
 .inbox-capture,.inbox-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .inbox-capture input{flex:1 1 180px;min-width:0}.inbox-capture details{flex:1 0 100%}.inbox-capture details summary{color:var(--muted);font-size:14px;cursor:pointer;padding:4px 0}.inbox-capture textarea{width:100%;min-height:70px}.inbox-capture button,.inbox-actions button{min-height:40px}
+.inbox-collection{margin-top:12px}.inbox-collection>summary{cursor:pointer;color:var(--muted);font-size:14px;padding:8px 0}.inbox-collection>summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 .inbox-search{display:flex;align-items:center;gap:8px;margin-top:14px}.inbox-search input{flex:1;min-width:0}.inbox-search button{min-height:40px;padding:6px 12px}.inbox-search [hidden]{display:none!important}.inbox-search-status{color:var(--muted);font-size:13px;margin:6px 0 0}.inbox-list{list-style:none;padding:0;margin:12px 0 0}.inbox-item{padding:12px 0;border-top:1px solid var(--line)}
 .inbox-item strong,.inbox-item p{overflow-wrap:anywhere}.inbox-item p{white-space:pre-wrap;margin:4px 0;color:var(--muted)}
 .inbox-actions{margin-top:8px}.inbox-actions button{font-size:13px;padding:6px 10px}
@@ -484,8 +485,8 @@ render();
   panel.innerHTML = '<div class="inbox-heading"><h2>Vocabulary inbox</h2><small id="inboxCount"></small></div>' +
     '<p class="inbox-help">Save a word or phrase for later.</p>' +
     '<form class="inbox-capture"><input name="term" placeholder="Word or phrase" aria-label="Word or phrase to save for later" required maxlength="500"><button class="primary" type="submit">Save note</button><details><summary>Add a note (optional)</summary><textarea name="note" aria-label="Optional note" placeholder="Meaning or context"></textarea></details></form>' +
-    '<div class="inbox-search"><input type="search" id="inboxSearch" placeholder="Search inbox" aria-label="Search vocabulary inbox"><button type="button" class="secondary" id="inboxClear" hidden>Clear</button></div>' +
-    '<p class="inbox-search-status" id="inboxSearchStatus" role="status" aria-live="polite" hidden></p><ul class="inbox-list" id="inboxList"></ul>';
+    '<details class="inbox-collection"><summary>Browse saved notes</summary><div class="inbox-search"><input type="search" id="inboxSearch" placeholder="Search inbox" aria-label="Search vocabulary inbox"><button type="button" class="secondary" id="inboxClear" hidden>Clear</button></div>' +
+    '<p class="inbox-search-status" id="inboxSearchStatus" role="status" aria-live="polite" hidden></p><ul class="inbox-list" id="inboxList"></ul></details>';
   document.querySelector('#homeQuickAdd').before(panel);
   function read(){try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a:[]}catch{return []}}
   function write(a){localStorage.setItem(key,JSON.stringify(a));render()}
