@@ -468,6 +468,8 @@ render();
 .inbox-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
 .inbox-heading h2{font-size:22px;margin:0}.inbox-heading small,.inbox-help{color:var(--muted)}
 .inbox-capture,.inbox-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.inbox-capture input,.inbox-capture textarea,.inbox-search input{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--card);color:var(--ink);outline:none;box-sizing:border-box}
+.inbox-capture input:focus,.inbox-capture textarea:focus,.inbox-search input:focus{border-color:#779482;box-shadow:0 0 0 3px #315c4815}
 .inbox-capture input{flex:1 1 180px;min-width:0}.inbox-capture details{flex:1 0 100%}.inbox-capture details summary{color:var(--muted);font-size:14px;cursor:pointer;padding:4px 0}.inbox-capture textarea{width:100%;min-height:70px}.inbox-capture button,.inbox-actions button{min-height:40px}
 .inbox-collection{margin-top:12px}.inbox-collection>summary{cursor:pointer;color:var(--muted);font-size:14px;padding:8px 0}.inbox-collection>summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 .inbox-search{display:flex;align-items:center;gap:8px;margin-top:14px}.inbox-search input{flex:1;min-width:0}.inbox-search button{min-height:40px;padding:6px 12px}.inbox-search [hidden]{display:none!important}.inbox-search-status{color:var(--muted);font-size:13px;margin:6px 0 0}.inbox-list{list-style:none;padding:0;margin:12px 0 0}.inbox-item{padding:12px 0;border-top:1px solid var(--line)}
