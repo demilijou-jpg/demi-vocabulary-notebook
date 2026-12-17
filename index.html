@@ -59,6 +59,26 @@ body{font-weight:300}*{font-weight:300!important}@media(max-width:760px){.articl
  .top-actions #topVocabularyIndex,.top-actions #topAddEntry{min-height:44px;padding:8px 12px;white-space:nowrap}
 }
 </style>
+<style>
+.inbox-tools{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.inbox-tools form{display:flex;flex:1 1 280px;gap:8px;align-items:center;min-width:0}
+.inbox-tools input,.inbox-quick-search input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--card);color:var(--ink);outline:none}
+.inbox-tools input:focus,.inbox-quick-search input:focus{border-color:#779482;box-shadow:0 0 0 3px #315c4815}
+.inbox-tools button,.inbox-quick-search button{min-height:44px;white-space:nowrap}.inbox-quick-search .inbox-search-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;flex:none}
+.inbox-heading{align-items:center;flex-wrap:wrap}
+.inbox-title{display:flex;align-items:baseline;gap:10px}
+.inbox-quick-search{display:flex;align-items:center;gap:8px;margin-left:auto;width:min(340px,100%);min-width:0}
+</style>
+<style>
+.inbox-quick-search input{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;padding:9px 4px}
+.inbox-quick-search input:focus{border-bottom-color:var(--green);box-shadow:0 1px 0 var(--green);outline:none}
+</style>
+<style>
+.inbox-heading,.inbox-title{display:flex;align-items:center}
+.inbox-heading{gap:12px}
+.inbox-title h2{margin:0;line-height:1.3}
+.inbox-quick-search input{display:block;min-height:40px;line-height:1.3}
+</style>
 </head>
 <body><main class="shell"><header class="top"><button type="button" class="brand" id="homeBrand" aria-label="Go to home">Demi's Vocabulary Notebook</button><div class="top-actions"><div class="vocab-search"><input id="vocabSearch" type="search" placeholder="Search vocabulary" aria-label="Search saved words and phrases" autocomplete="off"><div id="vocabSearchResults" class="search-results hidden" role="status" aria-live="polite"></div></div><button class="secondary" type="button" id="topVocabularyIndex" data-open-view="vocabularyIndexView">Vocabulary index</button><button class="secondary" id="topAddEntry">＋ Quick add</button></div></header><section id="homeView" class="view">
 <div class="home-grid"><button class="nav-card" data-open-view="readingView"><span class="card-icon">📚</span><strong>Reading list</strong><span>Articles and books, with their saved vocabulary</span><b id="sourceCount"></b></button><button class="nav-card" data-open-view="levelsView"><span class="card-icon">A–Z</span><strong>CEFR levels</strong><span>Browse words and phrases by CEFR level</span><b id="vocabCount"></b></button><button class="nav-card" data-open-view="phraseView"><span class="card-icon">Aa</span><strong>Phrase overview</strong><span>Browse all saved phrases</span><b id="phraseCount"></b></button><button class="nav-card" data-open-view="testView"><span class="card-icon">✦</span><strong>Mini games</strong><span>Practise spelling and meaning by CEFR level</span><b>Choose a game →</b></button></div>
@@ -500,41 +520,24 @@ render();
 <script>
 (() => {
   const key = 'zijù-inbox';
-  const panel = document.createElement('section');
-  panel.className = 'panel inbox-panel';
-  panel.setAttribute('aria-label', 'Vocabulary inbox');
-  panel.innerHTML = '<div class="inbox-heading"><h2>Vocabulary inbox</h2><small id="inboxCount"></small></div>' +
-    '<p class="inbox-help">Save a word or phrase for later.</p>' +
-    '<form class="inbox-capture"><input name="term" placeholder="Word or phrase" aria-label="Word or phrase to save for later" required maxlength="500"><button class="primary" type="submit">Save note</button></form>' +
-    '<details class="inbox-collection"><summary>Browse saved notes</summary><div class="inbox-search"><input type="search" id="inboxSearch" placeholder="Search inbox" aria-label="Search vocabulary inbox"><button type="button" class="secondary" id="inboxClear" hidden>Clear</button></div>' +
-    '<p class="inbox-search-status" id="inboxSearchStatus" role="status" aria-live="polite" hidden></p><ul class="inbox-list" id="inboxList"></ul></details>';
+  const panel=document.createElement('section');panel.className='panel inbox-panel';panel.setAttribute('aria-label','Vocabulary inbox');
+  panel.innerHTML='<div class="inbox-heading"><div class="inbox-title"><h2>Vocabulary inbox</h2></div>'+
+    '<form class="inbox-quick-search"><input type="search" name="query" placeholder="Search inbox" aria-label="Search vocabulary inbox"></form></div>'+
+    '<div class="inbox-tools"><form class="inbox-capture"><input name="term" placeholder="Word or phrase" aria-label="Word or phrase to save" required maxlength="500"><button class="primary" type="submit">Save note</button></form></div>';
   document.querySelector('#homeQuickAdd').before(panel);
   function read(){try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a:[]}catch{return []}}
+  function render(){}
   function write(a){localStorage.setItem(key,JSON.stringify(a));render()}
-  const search=panel.querySelector('#inboxSearch'),clear=panel.querySelector('#inboxClear'),searchStatus=panel.querySelector('#inboxSearchStatus');
-  function normalize(value){return String(value||'').normalize('NFKC').toLocaleLowerCase().trim()}
-  search.addEventListener('input',render);
-  clear.onclick=()=>{search.value='';render();search.focus()};
-  function render(){
-    const items=read(),list=panel.querySelector('#inboxList'),query=normalize(search.value);
-    const tokens=query.split(/\s+/).filter(Boolean);
-    const matches=query?items.filter(item=>tokens.every(token=>normalize(item.term+' '+(item.note||'')).includes(token))):items;
-    list.replaceChildren();
-    panel.querySelector('#inboxCount').textContent=items.length+' saved';
-    clear.hidden=!query;searchStatus.hidden=!query;
-    searchStatus.textContent=query?(matches.length?matches.length+' of '+items.length+' notes found':'No matching notes. Try another search.'):'';
-    matches.forEach(item=>{
-      const row=document.createElement('li');row.className='inbox-item';
-      const content=document.createElement('div');content.className='inbox-item-content';const title=document.createElement('strong');title.textContent=item.term;content.append(title);
-      if(item.note){const note=document.createElement('p');note.textContent=item.note;content.append(note)}
-      row.append(content);list.append(row);
-    });
-  }
   window.renderInbox=render;
-  panel.querySelector('form').onsubmit=e=>{
+  panel.querySelector('.inbox-capture').onsubmit=e=>{
     e.preventDefault();const input=e.currentTarget.elements.term,term=input.value.trim();if(!term)return;
     const id=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
     write([{id,term,createdAt:new Date().toISOString()},...read()]);e.currentTarget.reset();input.focus();
+  };
+  panel.querySelector('.inbox-quick-search').onsubmit=e=>{
+    e.preventDefault();const query=e.currentTarget.elements.query.value.trim();
+    const indexSearch=document.getElementById('indexSearch');indexSearch.value=query;
+    showView('vocabularyIndexView');
   };
   render();
 })();
